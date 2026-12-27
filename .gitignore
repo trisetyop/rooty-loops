@@ -1,0 +1,11 @@
+# Rust build artifacts
+/target/
+
+# REAPER DAW project files
+*.rdaw
+
+# Audio files
+*.wav
+
+# Example folder
+/example/
