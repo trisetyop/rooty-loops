@@ -161,7 +161,7 @@ fn hat() -> Clip {
 /// Vinyl crackle tipis saja, tanpa hujan.
 fn vinyl_loop(seconds: f32) -> Clip {
     let len = (RATE as f32 * seconds) as usize;
-    let mut make = |seed: u32| -> Vec<f32> {
+    let make = |seed: u32| -> Vec<f32> {
         let mut r = rng(seed);
         let mut lp = 0.0f32;
         (0..len)
@@ -228,7 +228,11 @@ fn groove(pat: &mut Pattern, prog: &[Chord], full: bool) {
 
         if full {
             // "Chick" gitar pendek: hanya 2 nada teratas
-            let hits: &[usize] = if len == 16 { &[2, 5, 9, 13, 15] } else { &[2, 4, 7] };
+            let hits: &[usize] = if len == 16 {
+                &[2, 5, 9, 13, 15]
+            } else {
+                &[2, 4, 7]
+            };
             for (k, &h) in hits.iter().enumerate() {
                 let vel = if k % 2 == 0 { 72 } else { 48 };
                 chord(&mut pat.lanes[GTR], s + h, 1, &[v[2] + 12, v[3] + 12], vel);
@@ -323,8 +327,15 @@ fn breakdown(channels: usize) -> Pattern {
         chord(&mut pat.lanes[KEYS], b, 2, &v, 72);
         chord(&mut pat.lanes[KEYS], b + 11, 1, &v, 56);
         for &(s, l, up, vel) in &[
-            (0, 2, 0, 108), (3, 1, 12, 78), (4, 1, 0, 60), (6, 2, 10, 90),
-            (9, 1, 12, 84), (10, 1, 7, 76), (12, 2, 3, 88), (14, 1, 5, 80), (15, 1, 6, 74),
+            (0, 2, 0, 108),
+            (3, 1, 12, 78),
+            (4, 1, 0, 60),
+            (6, 2, 10, 90),
+            (9, 1, 12, 84),
+            (10, 1, 7, 76),
+            (12, 2, 3, 88),
+            (14, 1, 5, 80),
+            (15, 1, 6, 74),
         ] {
             pat.lanes[BASS].add_note(n(b + s, l, root + up, vel));
         }
@@ -387,7 +398,14 @@ fn section(name: &str, channels: usize, prog: &[Chord], full: bool) -> Pattern {
     pat
 }
 
-fn synth(wave: Wave, attack: f32, decay: f32, sustain: f32, release: f32, cutoff: f32) -> Instrument {
+fn synth(
+    wave: Wave,
+    attack: f32,
+    decay: f32,
+    sustain: f32,
+    release: f32,
+    cutoff: f32,
+) -> Instrument {
     Instrument::Synth(Synth {
         wave,
         attack,
@@ -435,14 +453,32 @@ fn main() {
         Channel::sampler("Kick", kick()),
         Channel::sampler("Snare Clap", snare()),
         Channel::sampler("Hi-hat", hat()),
-        Channel::new("Rhodes", synth(Wave::Triangle, 0.006, 0.36, 0.40, 0.18, 2100.0)),
+        Channel::new(
+            "Rhodes",
+            synth(Wave::Triangle, 0.006, 0.36, 0.40, 0.18, 2100.0),
+        ),
         Channel::new("Tine", synth(Wave::Sine, 0.003, 0.14, 0.06, 0.18, 4200.0)),
-        Channel::new("Soft Pad", synth(Wave::Triangle, 0.08, 0.50, 0.60, 0.30, 1100.0)),
-        Channel::new("Funk Bass", synth(Wave::Saw, 0.004, 0.16, 0.50, 0.07, 620.0)),
-        Channel::new("Lead", synth(Wave::Triangle, 0.012, 0.22, 0.50, 0.20, 2400.0)),
-        Channel::new("Funk Gtr", synth(Wave::Saw, 0.002, 0.07, 0.05, 0.05, 2800.0)),
+        Channel::new(
+            "Soft Pad",
+            synth(Wave::Triangle, 0.08, 0.50, 0.60, 0.30, 1100.0),
+        ),
+        Channel::new(
+            "Funk Bass",
+            synth(Wave::Saw, 0.004, 0.16, 0.50, 0.07, 620.0),
+        ),
+        Channel::new(
+            "Lead",
+            synth(Wave::Triangle, 0.012, 0.22, 0.50, 0.20, 2400.0),
+        ),
+        Channel::new(
+            "Funk Gtr",
+            synth(Wave::Saw, 0.002, 0.07, 0.05, 0.05, 2800.0),
+        ),
         Channel::sampler("Vinyl", vinyl_loop(loop_secs)),
-        Channel::new("Shred Lead", synth(Wave::Saw, 0.003, 0.10, 0.65, 0.06, 3400.0)),
+        Channel::new(
+            "Shred Lead",
+            synth(Wave::Saw, 0.003, 0.10, 0.65, 0.06, 3400.0),
+        ),
         Channel::sampler("Ride", ride()),
     ];
 
@@ -501,7 +537,13 @@ fn main() {
     tracks[1].fx.high_db = -3.0;
 
     // Ruang dibuat kecil & kering supaya tidak terasa mistis
-    for &(t, size, mix) in &[(1, 0.25, 0.07), (2, 0.42, 0.16), (3, 0.55, 0.22), (5, 0.45, 0.18), (6, 0.30, 0.10)] {
+    for &(t, size, mix) in &[
+        (1, 0.25, 0.07),
+        (2, 0.42, 0.16),
+        (3, 0.55, 0.22),
+        (5, 0.45, 0.18),
+        (6, 0.30, 0.10),
+    ] {
         tracks[t].fx.reverb_on = true;
         tracks[t].fx.size = size;
         tracks[t].fx.damp = 0.6;
@@ -523,22 +565,75 @@ fn main() {
     let nc = channels.len();
 
     let verse_melody: &[(usize, usize, u8, u8)] = &[
-        (2, 2, 69, 80), (4, 1, 72, 70), (6, 3, 74, 86), (11, 2, 72, 74), (14, 2, 69, 72),
-        (18, 2, 72, 80), (21, 2, 69, 72), (24, 2, 72, 82), (27, 2, 69, 74), (30, 1, 63, 66),
-        (34, 2, 70, 80), (36, 1, 72, 72), (38, 3, 74, 86), (41, 2, 69, 74), (44, 3, 67, 78),
-        (50, 2, 69, 78), (53, 2, 72, 76), (55, 4, 76, 90), (59, 2, 75, 80), (62, 2, 72, 72),
+        (2, 2, 69, 80),
+        (4, 1, 72, 70),
+        (6, 3, 74, 86),
+        (11, 2, 72, 74),
+        (14, 2, 69, 72),
+        (18, 2, 72, 80),
+        (21, 2, 69, 72),
+        (24, 2, 72, 82),
+        (27, 2, 69, 74),
+        (30, 1, 63, 66),
+        (34, 2, 70, 80),
+        (36, 1, 72, 72),
+        (38, 3, 74, 86),
+        (41, 2, 69, 74),
+        (44, 3, 67, 78),
+        (50, 2, 69, 78),
+        (53, 2, 72, 76),
+        (55, 4, 76, 90),
+        (59, 2, 75, 80),
+        (62, 2, 72, 72),
     ];
     let chorus_melody: &[(usize, usize, u8, u8)] = &[
-        (0, 3, 77, 90), (3, 2, 74, 76), (6, 4, 72, 82), (11, 1, 74, 70), (12, 3, 77, 86),
-        (16, 3, 77, 90), (19, 2, 73, 78), (22, 4, 72, 82), (28, 1, 69, 68), (30, 2, 73, 80),
-        (32, 3, 76, 88), (35, 2, 77, 80), (38, 1, 76, 72), (40, 3, 75, 90), (43, 2, 77, 78), (46, 2, 75, 74),
-        (48, 3, 74, 86), (51, 2, 75, 78), (54, 2, 79, 92), (56, 3, 74, 80), (60, 3, 69, 74),
+        (0, 3, 77, 90),
+        (3, 2, 74, 76),
+        (6, 4, 72, 82),
+        (11, 1, 74, 70),
+        (12, 3, 77, 86),
+        (16, 3, 77, 90),
+        (19, 2, 73, 78),
+        (22, 4, 72, 82),
+        (28, 1, 69, 68),
+        (30, 2, 73, 80),
+        (32, 3, 76, 88),
+        (35, 2, 77, 80),
+        (38, 1, 76, 72),
+        (40, 3, 75, 90),
+        (43, 2, 77, 78),
+        (46, 2, 75, 74),
+        (48, 3, 74, 86),
+        (51, 2, 75, 78),
+        (54, 2, 79, 92),
+        (56, 3, 74, 80),
+        (60, 3, 69, 74),
     ];
     let bridge_melody: &[(usize, usize, u8, u8)] = &[
-        (0, 2, 74, 80), (2, 1, 77, 76), (3, 3, 79, 92), (7, 2, 77, 80), (10, 2, 74, 76), (13, 2, 70, 72),
-        (16, 2, 72, 80), (19, 2, 76, 84), (22, 2, 77, 82), (24, 1, 76, 72), (25, 1, 74, 70), (26, 3, 71, 86), (30, 2, 76, 80),
-        (33, 2, 75, 82), (35, 2, 79, 86), (37, 4, 82, 96), (42, 2, 79, 80), (44, 3, 74, 76),
-        (48, 3, 77, 86), (51, 3, 74, 78), (54, 2, 70, 72), (56, 2, 76, 82), (58, 2, 73, 80), (60, 4, 72, 76),
+        (0, 2, 74, 80),
+        (2, 1, 77, 76),
+        (3, 3, 79, 92),
+        (7, 2, 77, 80),
+        (10, 2, 74, 76),
+        (13, 2, 70, 72),
+        (16, 2, 72, 80),
+        (19, 2, 76, 84),
+        (22, 2, 77, 82),
+        (24, 1, 76, 72),
+        (25, 1, 74, 70),
+        (26, 3, 71, 86),
+        (30, 2, 76, 80),
+        (33, 2, 75, 82),
+        (35, 2, 79, 86),
+        (37, 4, 82, 96),
+        (42, 2, 79, 80),
+        (44, 3, 74, 76),
+        (48, 3, 77, 86),
+        (51, 3, 74, 78),
+        (54, 2, 70, 72),
+        (56, 2, 76, 82),
+        (58, 2, 73, 80),
+        (60, 4, 72, 76),
     ];
 
     let mut intro = section("01 Intro", nc, VERSE, false);
@@ -568,18 +663,62 @@ fn main() {
     // Solo 1: arpeggio dan lari naik-turun di atas chord chorus
     let mut solo_a = section("05 Solo Shred A", nc, CHORUS, true);
     drums(&mut solo_a, true);
-    run(&mut solo_a, 0, [0, 0, 70, 72, 74, 77, 81, 84, 82, 81, 77, 74, 81, 77, 74, 72]);
-    run(&mut solo_a, 1, [69, 73, 77, 79, 82, 85, 89, 85, 84, 82, 79, 77, 73, 77, 73, 72]);
-    run(&mut solo_a, 2, [74, 76, 77, 81, 84, 88, 86, 81, 73, 77, 80, 83, 87, 85, 83, 80]);
-    run(&mut solo_a, 3, [75, 79, 82, 86, 84, 82, 79, 75, 74, 75, 79, 81, 86, 87, 89, 0]);
+    run(
+        &mut solo_a,
+        0,
+        [0, 0, 70, 72, 74, 77, 81, 84, 82, 81, 77, 74, 81, 77, 74, 72],
+    );
+    run(
+        &mut solo_a,
+        1,
+        [
+            69, 73, 77, 79, 82, 85, 89, 85, 84, 82, 79, 77, 73, 77, 73, 72,
+        ],
+    );
+    run(
+        &mut solo_a,
+        2,
+        [
+            74, 76, 77, 81, 84, 88, 86, 81, 73, 77, 80, 83, 87, 85, 83, 80,
+        ],
+    );
+    run(
+        &mut solo_a,
+        3,
+        [
+            75, 79, 82, 86, 84, 82, 79, 75, 74, 75, 79, 81, 86, 87, 89, 0,
+        ],
+    );
 
     // Solo 2: klimaks, sequence lebih tinggi
     let mut solo_b = section("06 Solo Shred B", nc, CHORUS, true);
     drums(&mut solo_b, true);
-    run(&mut solo_b, 0, [86, 84, 81, 77, 84, 81, 77, 74, 81, 77, 74, 70, 77, 74, 70, 69]);
-    run(&mut solo_b, 1, [69, 73, 79, 84, 73, 79, 84, 85, 79, 84, 85, 89, 84, 85, 89, 91]);
-    run(&mut solo_b, 2, [93, 89, 88, 86, 84, 81, 77, 76, 92, 89, 85, 83, 80, 77, 75, 73]);
-    run(&mut solo_b, 3, [75, 79, 82, 86, 87, 86, 82, 79, 81, 86, 87, 89, 0, 0, 0, 0]);
+    run(
+        &mut solo_b,
+        0,
+        [
+            86, 84, 81, 77, 84, 81, 77, 74, 81, 77, 74, 70, 77, 74, 70, 69,
+        ],
+    );
+    run(
+        &mut solo_b,
+        1,
+        [
+            69, 73, 79, 84, 73, 79, 84, 85, 79, 84, 85, 89, 84, 85, 89, 91,
+        ],
+    );
+    run(
+        &mut solo_b,
+        2,
+        [
+            93, 89, 88, 86, 84, 81, 77, 76, 92, 89, 85, 83, 80, 77, 75, 73,
+        ],
+    );
+    run(
+        &mut solo_b,
+        3,
+        [75, 79, 82, 86, 87, 86, 82, 79, 81, 86, 87, 89, 0, 0, 0, 0],
+    );
     solo_b.lanes[SHRED].add_note(n(60, 4, 93, 104));
 
     let brk = breakdown(nc);
@@ -594,10 +733,24 @@ fn main() {
             (D7B9, [38, 42, 45, 44]),
         ],
         &[
-            (2, 2, 70, 76), (4, 2, 74, 82), (6, 4, 77, 86), (12, 2, 81, 80), (14, 2, 79, 72),
-            (18, 2, 76, 78), (20, 2, 74, 72), (22, 3, 70, 80), (28, 4, 69, 76),
-            (34, 2, 69, 72), (36, 2, 72, 76), (38, 2, 76, 82), (40, 6, 79, 88),
-            (50, 2, 78, 80), (52, 2, 75, 76), (54, 2, 72, 74), (56, 2, 69, 72), (58, 4, 70, 80),
+            (2, 2, 70, 76),
+            (4, 2, 74, 82),
+            (6, 4, 77, 86),
+            (12, 2, 81, 80),
+            (14, 2, 79, 72),
+            (18, 2, 76, 78),
+            (20, 2, 74, 72),
+            (22, 3, 70, 80),
+            (28, 4, 69, 76),
+            (34, 2, 69, 72),
+            (36, 2, 72, 76),
+            (38, 2, 76, 82),
+            (40, 6, 79, 88),
+            (50, 2, 78, 80),
+            (52, 2, 75, 76),
+            (54, 2, 72, 74),
+            (56, 2, 69, 72),
+            (58, 4, 70, 80),
         ],
     );
     let jazz_b = jazz(
@@ -610,10 +763,24 @@ fn main() {
             (C7B9, [36, 40, 43, 35]),
         ],
         &[
-            (0, 2, 74, 82), (3, 2, 77, 78), (6, 2, 81, 86), (8, 6, 82, 90),
-            (16, 2, 80, 84), (19, 2, 75, 76), (22, 2, 76, 78), (24, 6, 70, 80),
-            (34, 2, 72, 74), (36, 2, 76, 78), (38, 2, 79, 82), (40, 2, 81, 86), (43, 4, 76, 80),
-            (48, 2, 73, 78), (50, 2, 76, 80), (52, 2, 79, 84), (54, 2, 82, 88), (58, 5, 76, 80),
+            (0, 2, 74, 82),
+            (3, 2, 77, 78),
+            (6, 2, 81, 86),
+            (8, 6, 82, 90),
+            (16, 2, 80, 84),
+            (19, 2, 75, 76),
+            (22, 2, 76, 78),
+            (24, 6, 70, 80),
+            (34, 2, 72, 74),
+            (36, 2, 76, 78),
+            (38, 2, 79, 82),
+            (40, 2, 81, 86),
+            (43, 4, 76, 80),
+            (48, 2, 73, 78),
+            (50, 2, 76, 80),
+            (52, 2, 79, 84),
+            (54, 2, 82, 88),
+            (58, 5, 76, 80),
         ],
     );
 
@@ -642,8 +809,15 @@ fn main() {
     ending.lanes[BASS].add_note(n(48, 14, 41, 90));
     melody(
         &mut ending,
-        &[(2, 4, 77, 78), (8, 6, 74, 70), (18, 4, 72, 72), (26, 4, 75, 70),
-          (34, 4, 74, 70), (42, 4, 70, 66), (52, 12, 79, 60)],
+        &[
+            (2, 4, 77, 78),
+            (8, 6, 74, 70),
+            (18, 4, 72, 72),
+            (26, 4, 75, 70),
+            (34, 4, 74, 70),
+            (42, 4, 70, 66),
+            (52, 12, 79, 60),
+        ],
     );
 
     // Intro, V, C, V, C, Bridge, Solo A, Solo B, Breakdown, Jazz A, Jazz B, C, Ending
@@ -664,22 +838,49 @@ fn main() {
         target: Target::Cutoff(KEYS),
         points: Vec::new(),
     };
-    keys_cutoff.set(Point { step: 0, value: 0.45 });
-    keys_cutoff.set(Point { step: 64, value: 0.64 });
+    keys_cutoff.set(Point {
+        step: 0,
+        value: 0.45,
+    });
+    keys_cutoff.set(Point {
+        step: 64,
+        value: 0.64,
+    });
     // Filter menutup saat breakdown lalu membuka lagi menuju jazz
-    keys_cutoff.set(Point { step: 8 * 64 - 1, value: 0.62 });
-    keys_cutoff.set(Point { step: 8 * 64, value: 0.38 });
-    keys_cutoff.set(Point { step: 9 * 64, value: 0.64 });
-    keys_cutoff.set(Point { step: total_steps, value: 0.60 });
+    keys_cutoff.set(Point {
+        step: 8 * 64 - 1,
+        value: 0.62,
+    });
+    keys_cutoff.set(Point {
+        step: 8 * 64,
+        value: 0.38,
+    });
+    keys_cutoff.set(Point {
+        step: 9 * 64,
+        value: 0.64,
+    });
+    keys_cutoff.set(Point {
+        step: total_steps,
+        value: 0.60,
+    });
 
     // Fade-out di bar terakhir
     let mut master_vol = Automation {
         target: Target::Volume(0),
         points: Vec::new(),
     };
-    master_vol.set(Point { step: 0, value: 0.72 });
-    master_vol.set(Point { step: total_steps - 12, value: 0.72 });
-    master_vol.set(Point { step: total_steps, value: 0.0 });
+    master_vol.set(Point {
+        step: 0,
+        value: 0.72,
+    });
+    master_vol.set(Point {
+        step: total_steps - 12,
+        value: 0.72,
+    });
+    master_vol.set(Point {
+        step: total_steps,
+        value: 0.0,
+    });
 
     let project = Project {
         bpm: BPM,
@@ -715,7 +916,10 @@ fn main() {
         if names.iter().any(|name| name.starts_with("Dragonfly")) {
             track.fx.reverb_on = false;
         }
-        track.plugins = names.iter().map(|name| vst_slot(&mut next_id, name)).collect();
+        track.plugins = names
+            .iter()
+            .map(|name| vst_slot(&mut next_id, name))
+            .collect();
     }
 
     let vst_path = Path::new("lofi_rnb_chill_vst.rdaw");

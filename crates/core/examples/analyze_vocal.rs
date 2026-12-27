@@ -1,5 +1,6 @@
+mod common;
+
 use std::f32::consts::TAU;
-use std::path::Path;
 
 use daw_core::decode;
 
@@ -103,9 +104,9 @@ fn detect_key(chroma: &[f64; 12]) {
         num / (da * db).sqrt().max(1e-9)
     };
     let mut scores = Vec::new();
-    for root in 0..12 {
-        scores.push((corr(&MAJOR, root), format!("{} Major", NAMES[root])));
-        scores.push((corr(&MINOR, root), format!("{} Minor", NAMES[root])));
+    for (root, name) in NAMES.iter().enumerate() {
+        scores.push((corr(&MAJOR, root), format!("{name} Major")));
+        scores.push((corr(&MINOR, root), format!("{name} Minor")));
     }
     scores.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
     println!("\n=== Top 6 Perkiraan Tangga Nada (Key) ===");
@@ -175,8 +176,8 @@ fn detect_bpm(mono: &[f32], rate: f32) {
 }
 
 fn main() {
-    let path = Path::new(r"f:\audio [vocals].wav");
-    let clip = decode::load(path).expect("gagal membaca vocal");
+    let path = common::input(1, "vocals.wav");
+    let clip = decode::load(&path).expect("gagal membaca vocal");
     let rate = clip.sample_rate as f32;
     let len = clip.len();
     let mono: Vec<f32> = if clip.channels.len() > 1 {
@@ -202,7 +203,8 @@ fn main() {
     let mut midi_sum = 0.0f64;
 
     let mut pos = 0usize;
-    let mut sec_buckets: Vec<([f64; 12], f64, usize)> = vec![([0.0; 12], 0.0, 0); (len as f32 / rate / 4.0) as usize + 2];
+    let mut sec_buckets: Vec<([f64; 12], f64, usize)> =
+        vec![([0.0; 12], 0.0, 0); (len as f32 / rate / 4.0) as usize + 2];
 
     while pos + win <= len {
         let frame = &mono[pos..pos + win];
@@ -238,7 +240,12 @@ fn main() {
     let max_c = chroma.iter().copied().fold(1.0f64, f64::max);
     for (i, &v) in chroma.iter().enumerate() {
         let bars = ((v / max_c) * 32.0).round() as usize;
-        println!("  {:<2} {:6.1}%  {}", NAMES[i], v / chroma.iter().sum::<f64>() * 100.0, "#".repeat(bars));
+        println!(
+            "  {:<2} {:6.1}%  {}",
+            NAMES[i],
+            v / chroma.iter().sum::<f64>() * 100.0,
+            "#".repeat(bars)
+        );
     }
 
     detect_key(&chroma);

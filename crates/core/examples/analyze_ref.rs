@@ -1,5 +1,6 @@
+mod common;
+
 use std::f32::consts::TAU;
-use std::path::Path;
 
 use daw_core::decode;
 
@@ -77,8 +78,8 @@ fn best_chord(chroma: &[f32; 12], bass_pc: usize) -> (usize, &'static str) {
 }
 
 fn main() {
-    let path = Path::new(r"f:\audio [music].wav");
-    let clip = decode::load(path).expect("gagal membaca f:\\audio [music].wav");
+    let path = common::input(1, "music.wav");
+    let clip = decode::load(&path).expect("gagal membaca file musik");
     let rate = clip.sample_rate as f32;
     let len = clip.len();
     let mono: Vec<f32> = if clip.channels.len() > 1 {
@@ -125,7 +126,11 @@ fn main() {
                 let idx = t as usize;
                 let w = flux[idx]
                     + if idx > 0 { 0.5 * flux[idx - 1] } else { 0.0 }
-                    + if idx + 1 < frames { 0.5 * flux[idx + 1] } else { 0.0 };
+                    + if idx + 1 < frames {
+                        0.5 * flux[idx + 1]
+                    } else {
+                        0.0
+                    };
                 sc += w as f64;
                 t += period;
             }
@@ -164,7 +169,10 @@ fn main() {
         best_bpm
     };
     let bar_secs = 4.0 * 60.0 / target_bpm;
-    println!("Target BPM terpilih: {:.1} (1 bar = {:.3}s)", target_bpm, bar_secs);
+    println!(
+        "Target BPM terpilih: {:.1} (1 bar = {:.3}s)",
+        target_bpm, bar_secs
+    );
 
     // Cek perubahan chord tepat tiap 2 detik (memudahkan lihat siklus bar asli)
     let win = (rate * 2.0) as usize;

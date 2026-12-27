@@ -1,3 +1,5 @@
+mod common;
+
 use std::f32::consts::TAU;
 use std::path::Path;
 use std::sync::Arc;
@@ -89,8 +91,8 @@ fn rain_vinyl_loop(seconds: f32) -> Clip {
     let mut r2 = rng(0x8765_4321);
     let (mut p1, mut p2, mut lp1, mut lp2) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
     for i in 0..len {
-        let env = ((i as f32 / fade as f32).min(1.0))
-            .min(((len - i) as f32 / fade as f32).min(1.0));
+        let env =
+            ((i as f32 / fade as f32).min(1.0)).min(((len - i) as f32 / fade as f32).min(1.0));
         let (w1, w2) = (r1(), r2());
         p1 = 0.96 * p1 + 0.04 * w1;
         p2 = 0.96 * p2 + 0.04 * w2;
@@ -149,7 +151,13 @@ fn fill_drums(pat: &mut Pattern, level: u8) {
                 (_, false) => &[0, 7, 10],
             };
             for &k in kicks {
-                let vel = if k == 0 { 102 } else if k == 14 { 60 } else { 84 };
+                let vel = if k == 0 {
+                    102
+                } else if k == 14 {
+                    60
+                } else {
+                    84
+                };
                 pat.lanes[0].add_note(n(b + k, 1, 60, vel));
             }
             pat.lanes[1].add_note(n(b + 4, 1, 60, if level >= 2 { 86 } else { 74 }));
@@ -182,7 +190,13 @@ fn put_chords(pat: &mut Pattern, list: &[(usize, usize, u8, &[u8])], with_bass: 
     for &(start, len, bass, voicing) in list {
         chord_voiced(&mut pat.lanes[3], start, len, voicing, vel);
         chord_tine(&mut pat.lanes[4], start, voicing, vel.saturating_sub(32));
-        chord_voiced(&mut pat.lanes[5], start, len, &voicing[..3], vel.saturating_sub(24));
+        chord_voiced(
+            &mut pat.lanes[5],
+            start,
+            len,
+            &voicing[..3],
+            vel.saturating_sub(24),
+        );
         if with_bass {
             pat.lanes[6].add_note(n(start, len, bass, 92));
             if len >= 12 {
@@ -243,6 +257,8 @@ fn report_stats(label: &str, clip: &Clip) {
 }
 
 fn main() {
+    // Diperiksa di awal agar tidak gagal setelah render panjang.
+    let vocal_path = common::input(1, "vocals.wav");
     let step_secs = (60.0 / BPM) / 4.0;
     let bar4_secs = 64.0 * step_secs;
 
@@ -432,14 +448,14 @@ fn main() {
 
     // 2. Verse (emulation struktur referensi): Em9 -> B7/D# -> G/B -> Am7 -> Cmaj9 -> Bm7 -> Em9 -> B7/D#
     let prog_verse: &[(usize, usize, u8, &[u8])] = &[
-        (0, 10, 40, &[55, 59, 62, 66]), // Em9
-        (10, 6, 39, &[54, 57, 59, 63]), // B7/D#
+        (0, 10, 40, &[55, 59, 62, 66]),  // Em9
+        (10, 6, 39, &[54, 57, 59, 63]),  // B7/D#
         (16, 10, 35, &[55, 59, 62, 67]), // G/B
-        (26, 6, 45, &[55, 59, 60, 64]), // Am9
+        (26, 6, 45, &[55, 59, 60, 64]),  // Am9
         (32, 10, 36, &[55, 59, 62, 64]), // Cmaj9
-        (42, 6, 35, &[54, 57, 59, 62]), // Bm7
-        (48, 8, 40, &[55, 59, 62, 66]), // Em9
-        (56, 8, 39, &[54, 57, 59, 63]), // B7/D#
+        (42, 6, 35, &[54, 57, 59, 62]),  // Bm7
+        (48, 8, 40, &[55, 59, 62, 66]),  // Em9
+        (56, 8, 39, &[54, 57, 59, 63]),  // B7/D#
     ];
 
     // 3. Chorus (64-90s & 142-168s): Cmaj9 -> Gmaj7/B -> Bm7 -> Am7 -> G/D -> B7/D# -> Cmaj9 -> Am9
@@ -456,14 +472,14 @@ fn main() {
 
     // 4. Solo Break (103-116s, energi tertinggi di referensi!): Cmaj9/B -> Bm7 -> E7/G# -> Am7 -> B7/D# -> Em9
     let prog_solo: &[(usize, usize, u8, &[u8])] = &[
-        (0, 8, 35, &[55, 59, 60, 64]),  // Cmaj9/B
-        (8, 8, 35, &[54, 57, 59, 62]),  // Bm7
-        (16, 8, 44, &[56, 59, 62, 64]), // E7/G#
-        (24, 8, 45, &[55, 59, 60, 64]), // Am9
+        (0, 8, 35, &[55, 59, 60, 64]),   // Cmaj9/B
+        (8, 8, 35, &[54, 57, 59, 62]),   // Bm7
+        (16, 8, 44, &[56, 59, 62, 64]),  // E7/G#
+        (24, 8, 45, &[55, 59, 60, 64]),  // Am9
         (32, 12, 39, &[54, 57, 59, 63]), // B7/D#
-        (44, 4, 42, &[54, 57, 60, 64]), // D9/F#
-        (48, 8, 43, &[55, 59, 62, 66]), // Gmaj9
-        (56, 8, 40, &[55, 59, 62, 66]), // Em9
+        (44, 4, 42, &[54, 57, 60, 64]),  // D9/F#
+        (48, 8, 43, &[55, 59, 62, 66]),  // Gmaj9
+        (56, 8, 40, &[55, 59, 62, 66]),  // Em9
     ];
 
     // 5. Ending (193-206s): Cmaj9 -> G/B -> Am9 -> Em9 panjang
@@ -558,10 +574,22 @@ fn main() {
         target: Target::Volume(0),
         points: Vec::new(),
     };
-    master_fade.set(Point { step: 0, value: 0.70 });
-    master_fade.set(Point { step: total_steps - 64, value: 0.70 });
-    master_fade.set(Point { step: total_steps - 16, value: 0.36 });
-    master_fade.set(Point { step: total_steps, value: 0.0 });
+    master_fade.set(Point {
+        step: 0,
+        value: 0.70,
+    });
+    master_fade.set(Point {
+        step: total_steps - 64,
+        value: 0.70,
+    });
+    master_fade.set(Point {
+        step: total_steps - 16,
+        value: 0.36,
+    });
+    master_fade.set(Point {
+        step: total_steps,
+        value: 0.0,
+    });
 
     let mut project = Project {
         bpm: BPM,
@@ -578,7 +606,7 @@ fn main() {
     report_stats("Original Backing 74.5 BPM", &inst_clip);
 
     // Mix dengan vokal asli (mulai tepat di t = 0.00s)
-    let raw_vocal = decode::load(Path::new(r"f:\audio [vocals].wav")).expect("gagal memuat vokal");
+    let raw_vocal = decode::load(&vocal_path).expect("gagal memuat vokal");
     let mut vocal = to_48k_stereo(&raw_vocal, RATE);
     let v_peak = vocal[0]
         .iter()
@@ -599,10 +627,10 @@ fn main() {
             name: "Vocals".into(),
             fx: Fx {
                 eq_on: true,
-                low_db: -8.5,     // bebas rumble & tidak bertumpuk dengan bass/kick
-                mid_db: 3.2,      // kantong artikulasi vokal yang jernih
+                low_db: -8.5, // bebas rumble & tidak bertumpuk dengan bass/kick
+                mid_db: 3.2,  // kantong artikulasi vokal yang jernih
                 mid_hz: 2400.0,
-                high_db: 2.2,     // udara halus di atas 5 kHz
+                high_db: 2.2, // udara halus di atas 5 kHz
                 comp_on: true,
                 threshold_db: -18.0,
                 ratio: 3.0,
@@ -727,17 +755,29 @@ fn main() {
         ..Fx::default()
     };
     let mut id = 1u64;
-    project.mixer[0].plugins = vec![vst_slot(id, "CHOWTapeModel"), vst_slot(id + 1, "WetCompressor")];
+    project.mixer[0].plugins = vec![
+        vst_slot(id, "CHOWTapeModel"),
+        vst_slot(id + 1, "WetCompressor"),
+    ];
     id += 2;
-    project.mixer[1].plugins = vec![vst_slot(id, "WetCompressor"), vst_slot(id + 1, "DragonflyRoomReverb")];
+    project.mixer[1].plugins = vec![
+        vst_slot(id, "WetCompressor"),
+        vst_slot(id + 1, "DragonflyRoomReverb"),
+    ];
     id += 2;
-    project.mixer[2].plugins = vec![vst_slot(id, "CHOWTapeModel"), vst_slot(id + 1, "DragonflyHallReverb")];
+    project.mixer[2].plugins = vec![
+        vst_slot(id, "CHOWTapeModel"),
+        vst_slot(id + 1, "DragonflyHallReverb"),
+    ];
     id += 2;
     project.mixer[3].plugins = vec![vst_slot(id, "DragonflyHallReverb")];
     id += 1;
     project.mixer[4].plugins = vec![vst_slot(id, "WetCompressor")];
     id += 1;
-    project.mixer[5].plugins = vec![vst_slot(id, "CHOWTapeModel"), vst_slot(id + 1, "DragonflyPlateReverb")];
+    project.mixer[5].plugins = vec![
+        vst_slot(id, "CHOWTapeModel"),
+        vst_slot(id + 1, "DragonflyPlateReverb"),
+    ];
     id += 2;
     project.mixer[7].plugins = vec![
         vst_slot(id, "WetCompressor"),
@@ -747,5 +787,9 @@ fn main() {
 
     let rdaw_path = Path::new("lofi_vocal_refsync_74_5bpm_vst.rdaw");
     file::save(rdaw_path, &project).expect("gagal menyimpan rdaw");
-    println!("Berhasil menyimpan {} dan {}", wav_path.display(), rdaw_path.display());
+    println!(
+        "Berhasil menyimpan {} dan {}",
+        wav_path.display(),
+        rdaw_path.display()
+    );
 }

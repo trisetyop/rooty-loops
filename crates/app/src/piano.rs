@@ -123,6 +123,11 @@ pub struct PianoRoll {
     pub tool: Tool,
     pub chord: Chord,
     drag: Option<Drag>,
+    /// Not yang tidak ikut ditarik, sebagaimana adanya saat drag dimulai.
+    base: Vec<Note>,
+    /// Pojok kiri atas grid dan lebar satu step, agar tes bisa mengarahkan mouse.
+    #[cfg(test)]
+    grid: (Pos2, f32),
     length: usize,
     scroll_to: bool,
     selected: Vec<Note>,
@@ -146,7 +151,10 @@ fn note_rect(left: f32, top: f32, cell_w: f32, n: &Note, steps: usize) -> Rect {
     let row_y = top + (HIGH - n.pitch) as f32 * CELL_H;
     Rect::from_min_size(
         Pos2::new(left + n.start as f32 * cell_w, row_y),
-        Vec2::new(n.len.min(steps.saturating_sub(n.start)) as f32 * cell_w, CELL_H),
+        Vec2::new(
+            n.len.min(steps.saturating_sub(n.start)) as f32 * cell_w,
+            CELL_H,
+        ),
     )
 }
 
@@ -157,9 +165,27 @@ impl PianoRoll {
             tool: Tool::Draw,
             chord: Chord::Single,
             drag: None,
+            base: Vec::new(),
+            #[cfg(test)]
+            grid: (Pos2::ZERO, 0.0),
             length: 2,
             scroll_to: true,
             selected: Vec::new(),
+        }
+    }
+
+    /// Catat not lain sebelum `dragged` mulai ditarik.
+    fn keep_base(&mut self, lane: &Lane, dragged: &[Note]) {
+        self.base = lane.notes.clone();
+        self.base.retain(|n| !dragged.contains(n));
+    }
+
+    /// Susun ulang lane dari posisi awal, jadi not yang hanya dilewati kembali
+    /// utuh. Yang benar-benar tertimpa di posisi akhir tetap tergantikan.
+    fn place(&self, lane: &mut Lane, dragged: &[Note]) {
+        lane.notes = self.base.clone();
+        for &n in dragged {
+            lane.add_note(n);
         }
     }
 
@@ -326,13 +352,12 @@ impl PianoRoll {
             if i.consume_shortcut(&KeyboardShortcut::new(CTRL, Key::A)) {
                 self.selected = lane.notes.clone();
             }
-            if i.consume_shortcut(&KeyboardShortcut::new(Modifiers::NONE, Key::Delete))
-                || i.consume_shortcut(&KeyboardShortcut::new(Modifiers::NONE, Key::Backspace))
+            if (i.consume_shortcut(&KeyboardShortcut::new(Modifiers::NONE, Key::Delete))
+                || i.consume_shortcut(&KeyboardShortcut::new(Modifiers::NONE, Key::Backspace)))
+                && !self.selected.is_empty()
             {
-                if !self.selected.is_empty() {
-                    self.delete_selected(lane);
-                    changed = true;
-                }
+                self.delete_selected(lane);
+                changed = true;
             }
             if i.consume_shortcut(&KeyboardShortcut::new(Modifiers::NONE, Key::Escape)) {
                 self.selected.clear();
@@ -406,7 +431,11 @@ impl PianoRoll {
             preview: None,
         };
         self.prune_selection(lane);
-        out.changed |= self.shortcuts(ui.ctx(), lane, steps, playing, clipboard);
+        if self.shortcuts(ui.ctx(), lane, steps, playing, clipboard) {
+            // Isi lane berubah di tengah drag: posisi awal tidak berlaku lagi.
+            self.drag = None;
+            out.changed = true;
+        }
 
         let rows = (HIGH - LOW + 1) as usize;
         let mut area = egui::ScrollArea::both().auto_shrink(false);
@@ -430,6 +459,10 @@ impl PianoRoll {
             let size = Vec2::new(KEYS_W + steps as f32 * cell_w, rows as f32 * CELL_H);
             let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
             let left = rect.left() + KEYS_W;
+            #[cfg(test)]
+            {
+                self.grid = (Pos2::new(left, rect.top()), cell_w);
+            }
             let cell = |p: Pos2| {
                 let step = ((p.x - left) / cell_w).floor().max(0.0) as usize;
                 let row = ((p.y - rect.top()) / CELL_H).floor().max(0.0) as usize;
@@ -464,9 +497,7 @@ impl PianoRoll {
                                 let n = lane.notes[i];
                                 let r = note_rect(left, rect.top(), cell_w, &n, steps);
                                 let hw = HANDLE_W.min(r.width() * 0.35);
-                                if hp.x >= r.right() - hw
-                                    || (n.len >= 2 && hp.x <= r.left() + hw)
-                                {
+                                if hp.x >= r.right() - hw || (n.len >= 2 && hp.x <= r.left() + hw) {
                                     ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
                                 }
                             }
@@ -474,9 +505,11 @@ impl PianoRoll {
                         Tool::Slice => {
                             ui.ctx().set_cursor_icon(CursorIcon::Crosshair);
                             let cut = snap_step(hp);
-                            if lane.notes.iter().any(|n| {
-                                n.pitch == pitch && cut > n.start && cut < n.start + n.len
-                            }) {
+                            if lane
+                                .notes
+                                .iter()
+                                .any(|n| n.pitch == pitch && cut > n.start && cut < n.start + n.len)
+                            {
                                 slice_preview = Some((cut, pitch));
                             }
                         }
@@ -515,10 +548,12 @@ impl PianoRoll {
                                         self.selected = vec![note];
                                     }
                                     let grab = step - note.start;
+                                    let dragged = self.selected.clone();
+                                    self.keep_base(lane, &dragged);
                                     self.drag = Some(Drag::Move {
                                         anchor: note,
                                         grab,
-                                        notes: self.selected.clone(),
+                                        notes: dragged,
                                     });
                                 }
                                 out.preview = Some(pitch);
@@ -548,9 +583,11 @@ impl PianoRoll {
                                     self.length = note.len;
                                     if pos.x >= r.right() - hw {
                                         self.selected = vec![note];
+                                        self.keep_base(lane, &[note]);
                                         self.drag = Some(Drag::ResizeEnd { notes: vec![note] });
                                     } else if note.len >= 2 && pos.x <= r.left() + hw {
                                         self.selected = vec![note];
+                                        self.keep_base(lane, &[note]);
                                         self.drag = Some(Drag::ResizeStart { note });
                                     } else {
                                         let group = if self.selected.contains(&note) {
@@ -560,6 +597,7 @@ impl PianoRoll {
                                             vec![note]
                                         };
                                         let grab = step - note.start;
+                                        self.keep_base(lane, &group);
                                         self.drag = Some(Drag::Move {
                                             anchor: note,
                                             grab,
@@ -571,6 +609,7 @@ impl PianoRoll {
                             } else {
                                 let len = self.length.min(steps - step).max(1);
                                 let mut created = Vec::new();
+                                self.keep_base(lane, &[]);
                                 for &interval in self.chord.intervals() {
                                     let p = pitch.saturating_add(interval);
                                     if p <= HIGH {
@@ -627,16 +666,12 @@ impl PianoRoll {
                         if new_len != first.len {
                             let mut updated = Vec::with_capacity(notes.len());
                             for old in &notes {
-                                lane.notes.retain(|n| *n != *old);
-                            }
-                            for old in &notes {
-                                let n = Note {
+                                updated.push(Note {
                                     len: new_len.min(steps.saturating_sub(old.start)).max(1),
                                     ..*old
-                                };
-                                lane.add_note(n);
-                                updated.push(n);
+                                });
                             }
+                            self.place(lane, &updated);
                             self.length = new_len;
                             self.selected = updated.clone();
                             self.drag = Some(Drag::ResizeEnd { notes: updated });
@@ -649,13 +684,12 @@ impl PianoRoll {
                         let new_start = step.min(end.saturating_sub(1));
                         let new_len = (end - new_start).max(1);
                         if new_start != note.start || new_len != note.len {
-                            lane.notes.retain(|n| *n != note);
                             let updated = Note {
                                 start: new_start,
                                 len: new_len,
                                 ..note
                             };
-                            lane.add_note(updated);
+                            self.place(lane, &[updated]);
                             self.length = new_len;
                             self.selected = vec![updated];
                             self.drag = Some(Drag::ResizeStart { note: updated });
@@ -687,9 +721,6 @@ impl PianoRoll {
                             }
                         }
                         if dx != 0 || dy != 0 {
-                            for old in &notes {
-                                lane.notes.retain(|n| *n != *old);
-                            }
                             let mut moved_group = Vec::with_capacity(notes.len());
                             for old in &notes {
                                 let moved = Note {
@@ -697,9 +728,9 @@ impl PianoRoll {
                                     pitch: (old.pitch as isize + dy) as u8,
                                     ..*old
                                 };
-                                lane.add_note(moved);
                                 moved_group.push(moved);
                             }
+                            self.place(lane, &moved_group);
                             let new_anchor = Note {
                                 start: (anchor.start as isize + dx) as usize,
                                 pitch: (anchor.pitch as isize + dy) as u8,
@@ -828,5 +859,128 @@ impl PianoRoll {
             }
         });
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::egui::{RawInput, pos2, vec2};
+
+    const STEPS: usize = 16;
+
+    struct Screen {
+        ctx: egui::Context,
+        roll: PianoRoll,
+        lane: Lane,
+        clipboard: Vec<Note>,
+    }
+
+    fn note(start: usize, len: usize) -> Note {
+        Note {
+            start,
+            len,
+            pitch: ROOT,
+            velocity: VELOCITY,
+        }
+    }
+
+    impl Screen {
+        fn new(notes: &[Note]) -> Self {
+            let lane = Lane {
+                notes: notes.to_vec(),
+                ..Default::default()
+            };
+            let mut screen = Screen {
+                ctx: egui::Context::default(),
+                roll: PianoRoll::new(0),
+                lane,
+                clipboard: Vec::new(),
+            };
+            // Dua frame agar ukuran dan posisi scroll mapan.
+            screen.frame(Vec::new());
+            screen.frame(Vec::new());
+            screen
+        }
+
+        fn frame(&mut self, events: Vec<Event>) {
+            let input = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1000.0, 600.0))),
+                events,
+                ..Default::default()
+            };
+            let (roll, lane, clipboard) = (&mut self.roll, &mut self.lane, &mut self.clipboard);
+            let mut output = self.ctx.run_ui(input, |ui| {
+                roll.show(ui, lane, STEPS, None, clipboard);
+            });
+            // Tidak ada renderer di tes, jadi tekstur dibuang.
+            output.textures_delta.clear();
+        }
+
+        /// Titik di dalam sel `step` pada baris C5; `x` = posisi 0..1 dalam sel.
+        fn at(&self, step: usize, x: f32) -> Pos2 {
+            let (origin, cell_w) = self.roll.grid;
+            pos2(
+                origin.x + (step as f32 + x) * cell_w,
+                origin.y + ((HIGH - ROOT) as f32 + 0.5) * CELL_H,
+            )
+        }
+
+        fn drag(&mut self, from: Pos2, through: &[Pos2]) {
+            let button = |pos, pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            };
+            self.frame(vec![Event::PointerMoved(from)]);
+            self.frame(vec![button(from, true)]);
+            let mut last = from;
+            for &p in through {
+                self.frame(vec![Event::PointerMoved(p)]);
+                last = p;
+            }
+            self.frame(vec![button(last, false)]);
+            self.frame(Vec::new());
+        }
+
+        fn notes(&self) -> Vec<(usize, usize)> {
+            let mut v: Vec<_> = self.lane.notes.iter().map(|n| (n.start, n.len)).collect();
+            v.sort_unstable();
+            v
+        }
+    }
+
+    #[test]
+    fn moving_across_a_note_keeps_it() {
+        let mut s = Screen::new(&[note(0, 2), note(6, 3)]);
+        let through = [s.at(3, 0.5), s.at(6, 0.5), s.at(9, 0.5), s.at(12, 0.5)];
+        s.drag(s.at(0, 0.5), &through);
+        assert_eq!(s.notes(), [(6, 3), (12, 2)]);
+    }
+
+    #[test]
+    fn dropping_on_a_note_replaces_it() {
+        let mut s = Screen::new(&[note(0, 2), note(6, 2)]);
+        let through = [s.at(3, 0.5), s.at(6, 0.5)];
+        s.drag(s.at(0, 0.5), &through);
+        assert_eq!(s.notes(), [(6, 2)]);
+    }
+
+    #[test]
+    fn resizing_over_a_note_and_back_keeps_it() {
+        let mut s = Screen::new(&[note(0, 2), note(4, 2)]);
+        // Tarik tepi kanan not pertama melewati not kedua, lalu kembali.
+        let through = [s.at(5, 0.5), s.at(9, 0.5), s.at(2, 0.5)];
+        s.drag(s.at(1, 0.9), &through);
+        assert_eq!(s.notes(), [(0, 3), (4, 2)]);
+    }
+
+    #[test]
+    fn drawing_long_and_shortening_keeps_the_next_note() {
+        let mut s = Screen::new(&[note(8, 2)]);
+        let through = [s.at(10, 0.5), s.at(5, 0.5)];
+        s.drag(s.at(3, 0.5), &through);
+        assert_eq!(s.notes(), [(3, 3), (8, 2)]);
     }
 }

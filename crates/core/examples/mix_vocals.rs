@@ -1,3 +1,5 @@
+mod common;
+
 use std::path::Path;
 use std::sync::Arc;
 
@@ -136,8 +138,8 @@ fn main() {
     let step_secs = (60.0 / bpm) / 4.0;
     let bar4_frames = (64.0 * step_secs * rate as f32) as usize; // ~12.63s (akhir Intro)
 
-    let vocal_path = Path::new(r"f:\audio [vocals].wav");
-    let raw_vocal = decode::load(vocal_path).expect("gagal membaca f:\\audio [vocals].wav");
+    let vocal_path = common::input(1, "vocals.wav");
+    let raw_vocal = decode::load(&vocal_path).expect("gagal membaca file vokal");
     stats("Vocal Raw", &raw_vocal);
 
     let inst_path = Path::new("lofi_hujan_malam_master.wav");
@@ -190,7 +192,9 @@ fn main() {
 
     let base_inst = to_48k_stereo(&raw_inst, rate);
     let inst = extend_instrumental(&base_inst, rate, needed_len);
-    let out_len = inst[0].len().max(vocal_offset + vocal_len + (rate as usize * 4));
+    let out_len = inst[0]
+        .len()
+        .max(vocal_offset + vocal_len + (rate as usize * 4));
     println!(
         "Vokal dipangkas: {:.2}s..{:.2}s ({:.2}s aktif) | Instrumental diperpanjang jadi {:.2}s",
         trim_start as f32 / rate as f32,

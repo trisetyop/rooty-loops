@@ -8,10 +8,13 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy.io import wavfile
 
-AUDIO_PATH = r"f:\web\rustdaw\lofi_vocal_refsync_74_5bpm.wav"
-LOGO_PATH = r"f:\web\rustdaw\assets\icon.png"
-BLENDER_LOOP_PATH = r"f:\web\rustdaw\assets\blender_bg_loop.mp4"
-OUTPUT_PATH = r"f:\web\rustdaw\patah_hati_neon_lyric_video.mp4"
+# Semua path relatif terhadap akar repo. Audio dan hasil bisa diganti:
+#   python scripts/make_lyric_video.py [audio.wav] [hasil.mp4]
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AUDIO_PATH = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "lofi_vocal_refsync_74_5bpm.wav")
+LOGO_PATH = os.path.join(REPO, "assets", "icon.png")
+BLENDER_LOOP_PATH = os.path.join(REPO, "assets", "blender_bg_loop.mp4")
+OUTPUT_PATH = sys.argv[2] if len(sys.argv) > 2 else os.path.join(REPO, "patah_hati_neon_lyric_video.mp4")
 
 W, H = 1280, 720
 FPS = 24

@@ -95,8 +95,8 @@ fn rain_vinyl_loop(seconds: f32) -> Clip {
     let mut lp2 = 0.0f32;
 
     for i in 0..len {
-        let env = ((i as f32 / fade as f32).min(1.0))
-            .min(((len - i) as f32 / fade as f32).min(1.0));
+        let env =
+            ((i as f32 / fade as f32).min(1.0)).min(((len - i) as f32 / fade as f32).min(1.0));
         // Pink-ish rain noise (sangat lembut)
         let w1 = r1();
         let w2 = r2();
@@ -750,31 +750,70 @@ fn main() {
         target: Target::Cutoff(3),
         points: Vec::new(),
     };
-    keys_cutoff.set(Point { step: 0, value: 0.36 });
-    keys_cutoff.set(Point { step: 64, value: 0.56 });
-    keys_cutoff.set(Point { step: total_steps - 64, value: 0.56 });
-    keys_cutoff.set(Point { step: total_steps, value: 0.40 });
+    keys_cutoff.set(Point {
+        step: 0,
+        value: 0.36,
+    });
+    keys_cutoff.set(Point {
+        step: 64,
+        value: 0.56,
+    });
+    keys_cutoff.set(Point {
+        step: total_steps - 64,
+        value: 0.56,
+    });
+    keys_cutoff.set(Point {
+        step: total_steps,
+        value: 0.40,
+    });
 
     // Automasi 2: Reverb Pad mengembang saat Solo & Ending
     let mut pad_reverb = Automation {
         target: Target::ReverbMix(3),
         points: Vec::new(),
     };
-    pad_reverb.set(Point { step: 0, value: 0.50 });
-    pad_reverb.set(Point { step: 320, value: 0.52 });
-    pad_reverb.set(Point { step: 384, value: 0.68 });
-    pad_reverb.set(Point { step: 512, value: 0.54 });
-    pad_reverb.set(Point { step: total_steps, value: 0.72 });
+    pad_reverb.set(Point {
+        step: 0,
+        value: 0.50,
+    });
+    pad_reverb.set(Point {
+        step: 320,
+        value: 0.52,
+    });
+    pad_reverb.set(Point {
+        step: 384,
+        value: 0.68,
+    });
+    pad_reverb.set(Point {
+        step: 512,
+        value: 0.54,
+    });
+    pad_reverb.set(Point {
+        step: total_steps,
+        value: 0.72,
+    });
 
     // Automasi 3: Master fade-out halus di 4 bar terakhir
     let mut master_vol = Automation {
         target: Target::Volume(0),
         points: Vec::new(),
     };
-    master_vol.set(Point { step: 0, value: 0.72 });
-    master_vol.set(Point { step: total_steps - 48, value: 0.72 });
-    master_vol.set(Point { step: total_steps - 16, value: 0.42 });
-    master_vol.set(Point { step: total_steps, value: 0.0 });
+    master_vol.set(Point {
+        step: 0,
+        value: 0.72,
+    });
+    master_vol.set(Point {
+        step: total_steps - 48,
+        value: 0.72,
+    });
+    master_vol.set(Point {
+        step: total_steps - 16,
+        value: 0.42,
+    });
+    master_vol.set(Point {
+        step: total_steps,
+        value: 0.0,
+    });
 
     let project = Project {
         bpm: 76.0,

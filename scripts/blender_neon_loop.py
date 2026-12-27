@@ -3,7 +3,7 @@ Blender headless script untuk merender seamless loop 3D motion graphic
 "Patah Hati Neon" (hujan + genangan + aspal basah + lampu neon + bulan buatan).
 
 Cara menjalankan (Blender 3.6 / 4.x / 5.x):
-    blender --background --python f:\\web\\rustdaw\\scripts\\blender_neon_loop.py
+    blender --background --python scripts/blender_neon_loop.py
 
 Tes satu frame dulu (disarankan):
     blender --background --python blender_neon_loop.py -- --test
@@ -12,7 +12,7 @@ Frame PNG disimpan di folder blender_frames dan render bisa dilanjutkan.
 Hapus folder itu kalau setelan diubah. ffmpeg di PATH dipakai untuk bloom + MP4.
 
 Output:
-    f:\\web\\rustdaw\\assets\\blender_bg_loop.mp4
+    assets/blender_bg_loop.mp4
     (1280x720, 24 fps, 155 frame = ~6.46s seamless 2-bar loop @ 74.56 BPM)
 """
 import math
@@ -24,7 +24,8 @@ import sys
 
 import bpy
 
-OUTPUT_PATH = r"f:\web\rustdaw\assets\blender_bg_loop.mp4"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUTPUT_PATH = os.path.join(REPO, "assets", "blender_bg_loop.mp4")
 W, H = 1280, 720
 FPS = 24
 BPM = 74.56

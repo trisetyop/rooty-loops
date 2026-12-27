@@ -20,7 +20,6 @@ const TINE: usize = 4;
 const PAD: usize = 5;
 const BASS: usize = 6;
 const LEAD: usize = 7;
-const GTR: usize = 8;
 const VINYL: usize = 9;
 
 /// (panjang dalam step, nada bass, voicing rootless)
@@ -63,17 +62,36 @@ const TEMA_B: &[Chord] = &[
 const OUTRO: &[Chord] = &[(16, 38, DM7B5), (16, 44, ABMAJ7S11), (16, 39, EBMAJ9)];
 
 const MELODI_A: &[(usize, usize, u8, u8)] = &[
-    (4, 4, 68, 72), (10, 2, 72, 66), (12, 6, 70, 82),
-    (20, 3, 75, 78), (24, 2, 74, 68), (26, 5, 70, 76),
-    (34, 2, 65, 66), (36, 4, 68, 74), (42, 3, 68, 78), (46, 2, 67, 66),
-    (50, 4, 70, 76), (54, 2, 72, 68), (58, 3, 72, 80), (62, 2, 70, 68),
+    (4, 4, 68, 72),
+    (10, 2, 72, 66),
+    (12, 6, 70, 82),
+    (20, 3, 75, 78),
+    (24, 2, 74, 68),
+    (26, 5, 70, 76),
+    (34, 2, 65, 66),
+    (36, 4, 68, 74),
+    (42, 3, 68, 78),
+    (46, 2, 67, 66),
+    (50, 4, 70, 76),
+    (54, 2, 72, 68),
+    (58, 3, 72, 80),
+    (62, 2, 70, 68),
 ];
 
 const MELODI_B: &[(usize, usize, u8, u8)] = &[
-    (0, 6, 75, 82), (8, 4, 77, 74), (12, 3, 72, 70),
-    (18, 4, 75, 78), (24, 5, 74, 72), (30, 2, 68, 66),
-    (34, 4, 80, 84), (40, 4, 79, 76), (46, 2, 74, 68),
-    (48, 3, 79, 80), (52, 3, 80, 76), (56, 4, 77, 78), (60, 4, 72, 70),
+    (0, 6, 75, 82),
+    (8, 4, 77, 74),
+    (12, 3, 72, 70),
+    (18, 4, 75, 78),
+    (24, 5, 74, 72),
+    (30, 2, 68, 66),
+    (34, 4, 80, 84),
+    (40, 4, 79, 76),
+    (46, 2, 74, 68),
+    (48, 3, 79, 80),
+    (52, 3, 80, 76),
+    (56, 4, 77, 78),
+    (60, 4, 72, 70),
 ];
 
 /// Geser progresi sebanyak `key` semitone, lalu ganti chord terakhir dengan pivot.
@@ -172,7 +190,7 @@ fn hat() -> Clip {
 /// Vinyl crackle tipis saja, tanpa hujan.
 fn vinyl_loop(seconds: f32) -> Clip {
     let len = (RATE as f32 * seconds) as usize;
-    let mut make = |seed: u32| -> Vec<f32> {
+    let make = |seed: u32| -> Vec<f32> {
         let mut r = rng(seed);
         let mut lp = 0.0f32;
         (0..len)
@@ -233,7 +251,14 @@ fn section(name: &str, channels: usize, prog: &[Chord]) -> Pattern {
     pat
 }
 
-fn synth(wave: Wave, attack: f32, decay: f32, sustain: f32, release: f32, cutoff: f32) -> Instrument {
+fn synth(
+    wave: Wave,
+    attack: f32,
+    decay: f32,
+    sustain: f32,
+    release: f32,
+    cutoff: f32,
+) -> Instrument {
     Instrument::Synth(Synth {
         wave,
         attack,
@@ -281,12 +306,21 @@ fn main() {
         Channel::sampler("Kick", kick()),
         Channel::sampler("Snare Clap", snare()),
         Channel::sampler("Hi-hat", hat()),
-        Channel::new("Rhodes", synth(Wave::Triangle, 0.05, 0.90, 0.40, 1.40, 950.0)),
+        Channel::new(
+            "Rhodes",
+            synth(Wave::Triangle, 0.05, 0.90, 0.40, 1.40, 950.0),
+        ),
         Channel::new("Tine", synth(Wave::Sine, 0.003, 0.14, 0.06, 0.18, 4200.0)),
         Channel::new("Soft Pad", synth(Wave::Sine, 1.20, 1.00, 0.85, 2.20, 700.0)),
-        Channel::new("Funk Bass", synth(Wave::Triangle, 0.01, 0.22, 0.65, 0.14, 520.0)),
+        Channel::new(
+            "Funk Bass",
+            synth(Wave::Triangle, 0.01, 0.22, 0.65, 0.14, 520.0),
+        ),
         Channel::new("Lead", synth(Wave::Sine, 0.18, 0.60, 0.60, 1.60, 1500.0)),
-        Channel::new("Funk Gtr", synth(Wave::Saw, 0.002, 0.07, 0.05, 0.05, 2800.0)),
+        Channel::new(
+            "Funk Gtr",
+            synth(Wave::Saw, 0.002, 0.07, 0.05, 0.05, 2800.0),
+        ),
         Channel::sampler("Vinyl", vinyl_loop(loop_secs)),
     ];
 
@@ -343,7 +377,13 @@ fn main() {
     tracks[1].fx.high_db = -3.0;
 
     // Ruang dibuat kecil & kering supaya tidak terasa mistis
-    for &(t, size, mix) in &[(1, 0.25, 0.07), (2, 0.85, 0.42), (3, 0.92, 0.55), (5, 0.90, 0.48), (6, 0.30, 0.10)] {
+    for &(t, size, mix) in &[
+        (1, 0.25, 0.07),
+        (2, 0.85, 0.42),
+        (3, 0.92, 0.55),
+        (5, 0.90, 0.48),
+        (6, 0.30, 0.10),
+    ] {
         tracks[t].fx.reverb_on = true;
         tracks[t].fx.size = size;
         tracks[t].fx.damp = 0.6;
@@ -365,7 +405,12 @@ fn main() {
     let nc = channels.len();
 
     // Melodi ikut digeser sesuai kunci
-    let tema = |name: &str, prog: &[Chord], notes: &[(usize, usize, u8, u8)], key: i8, pivot, full: bool| {
+    let tema = |name: &str,
+                prog: &[Chord],
+                notes: &[(usize, usize, u8, u8)],
+                key: i8,
+                pivot,
+                full: bool| {
         let mut pat = section(name, nc, &modulasi(prog, key, pivot));
         drums(&mut pat, full);
         // Drone nada dasar + lonceng tritone yang jauh
@@ -390,9 +435,23 @@ fn main() {
     }
 
     let a = tema("02 Tema A (D)", TEMA_A, MELODI_A, 0, None, false);
-    let a_ke_f = tema("03 Tema A, pivot ke F", TEMA_A, MELODI_A, 0, Some(KE_F), false);
+    let a_ke_f = tema(
+        "03 Tema A, pivot ke F",
+        TEMA_A,
+        MELODI_A,
+        0,
+        Some(KE_F),
+        false,
+    );
     let b_f = tema("04 Tema B (F)", TEMA_B, MELODI_B, 3, Some(KE_D), true);
-    let a_ke_b = tema("05 Tema A, pivot ke B", TEMA_A, MELODI_A, 0, Some(KE_B), false);
+    let a_ke_b = tema(
+        "05 Tema A, pivot ke B",
+        TEMA_A,
+        MELODI_A,
+        0,
+        Some(KE_B),
+        false,
+    );
     let a_b = tema("06 Bayangan (B)", TEMA_A, MELODI_A, -3, Some(KE_E), false);
     let b_e = tema("07 Puncak (E)", TEMA_B, MELODI_B, 2, Some(KE_D), true);
 
@@ -428,19 +487,40 @@ fn main() {
         target: Target::Cutoff(KEYS),
         points: Vec::new(),
     };
-    keys_cutoff.set(Point { step: 0, value: 0.34 });
-    keys_cutoff.set(Point { step: 64, value: 0.56 });
-    keys_cutoff.set(Point { step: total_steps - 64, value: 0.56 });
-    keys_cutoff.set(Point { step: total_steps, value: 0.36 });
+    keys_cutoff.set(Point {
+        step: 0,
+        value: 0.34,
+    });
+    keys_cutoff.set(Point {
+        step: 64,
+        value: 0.56,
+    });
+    keys_cutoff.set(Point {
+        step: total_steps - 64,
+        value: 0.56,
+    });
+    keys_cutoff.set(Point {
+        step: total_steps,
+        value: 0.36,
+    });
 
     // Fade-out di bar terakhir
     let mut master_vol = Automation {
         target: Target::Volume(0),
         points: Vec::new(),
     };
-    master_vol.set(Point { step: 0, value: 0.72 });
-    master_vol.set(Point { step: total_steps - 12, value: 0.72 });
-    master_vol.set(Point { step: total_steps, value: 0.0 });
+    master_vol.set(Point {
+        step: 0,
+        value: 0.72,
+    });
+    master_vol.set(Point {
+        step: total_steps - 12,
+        value: 0.72,
+    });
+    master_vol.set(Point {
+        step: total_steps,
+        value: 0.0,
+    });
 
     let project = Project {
         bpm: BPM,
@@ -474,7 +554,10 @@ fn main() {
         if names.iter().any(|name| name.starts_with("Dragonfly")) {
             track.fx.reverb_on = false;
         }
-        track.plugins = names.iter().map(|name| vst_slot(&mut next_id, name)).collect();
+        track.plugins = names
+            .iter()
+            .map(|name| vst_slot(&mut next_id, name))
+            .collect();
     }
 
     let vst_path = Path::new("lofi_locrian_misteri_vst.rdaw");
